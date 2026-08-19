@@ -1,0 +1,1410 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Odds">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#090d13">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<title>Precificador de Odds V3</title>
+<style>
+body{margin:0;background:#090d13;color:#e9eef7;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.wrap{max-width:1200px;margin:auto;padding:18px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.brand{font-size:22px;font-weight:800}.brand b{color:#4d8dff}
+.sub,.note{color:#91a0b4;font-size:12px;line-height:1.55}
+.tabs{display:flex;gap:7px;flex-wrap:wrap}
+.tab,.btn{background:#111a26;color:#e9eef7;border:1px solid #29374a;border-radius:9px;padding:10px 13px;cursor:pointer;font-size:13px}
+.active,.primary{background:#4d8dff!important;border-color:#4d8dff!important}
+.card{background:#111823;border:1px solid #273448;border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:16px}
+.card h3{margin:0 0 10px;font-size:14px;color:#9fb3cc}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi{background:#0b121b;border:1px solid #243143;border-radius:10px;padding:12px}
+.kpi small{color:#8290a4;text-transform:uppercase;font-size:10px}
+.big{font-size:21px;font-weight:800;margin-top:4px}
+.hidden{display:none}
+input,textarea,select{width:100%;box-sizing:border-box;background:#090f17;color:#eef3fa;border:1px solid #2a394d;border-radius:8px;padding:8px;font-family:inherit;font-size:13px}
+textarea.mono{font-family:ui-monospace,monospace;font-size:11.5px;line-height:1.5}
+label{font-size:11.5px;color:#9fb3cc;display:block;margin-bottom:4px}
+.rank{background:#0b121b;border:1px solid #263447;border-radius:11px;padding:13px;margin:9px 0}
+.hero{background:linear-gradient(160deg,#132038,#0b121b);border:1px solid #345480;border-radius:16px;padding:20px;margin-bottom:16px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.fair{color:#58a0ff;font-size:24px;font-weight:900}
+.tag{font-size:11px;border-radius:8px;padding:4px 8px;font-weight:700;white-space:nowrap}
+.g{background:#123a29;color:#62e6a8}.y{background:#3b3013;color:#f3cf62}.o{background:#402912;color:#ffb36c}.r{background:#3d1720;color:#ff8190}
+.status{padding:10px;border:1px solid #29374a;border-radius:9px;background:#0b121b;font-size:12px}
+.ok{border-color:#286b4b}.warn{border-color:#745d24}.bad{border-color:#73313d}
+.statline{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:#8fa0b8;margin-top:6px;font-family:ui-monospace,monospace}
+.statline b{color:#dbe6f5}
+details{background:#0b121b;border:1px solid #243143;border-radius:9px;padding:9px 11px;margin-top:8px}
+details summary{cursor:pointer;color:#58a0ff;font-size:12px;font-weight:600}
+.breakrow{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #223247;font-size:11.5px;gap:10px}
+.breakrow:last-child{border-bottom:none}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th{text-align:left;color:#8290a4;text-transform:uppercase;font-size:9.5px;padding:6px 7px;border-bottom:1px solid #2a394d}
+td{padding:6px 7px;border-bottom:1px solid #1c2735}
+.tablewrap{overflow-x:auto;}
+/* ---- spreadsheet-style data entry table ---- */
+.sheetwrap{max-width:100%;}
+table.sheet{border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap;}
+table.sheet th, table.sheet td{border-bottom:1px solid #1c2735;border-right:1px solid #1c2735;padding:4px;}
+table.sheet th{background:#0d141e;color:#9fb3cc;text-transform:none;font-size:10.5px;font-weight:700;}
+table.sheet td input, table.sheet td select{padding:5px 6px;font-size:12px;border-radius:5px;}
+table.sheet td.grp-producao input{background:#0d1c22;}
+table.sheet th.grp-producao{background:#0d1c22;color:#7fc9d8;}
+table.sheet td.grp-concessao input{background:#221a0d;}
+table.sheet th.grp-concessao{background:#221a0d;color:#e0b374;}
+table.sheet td.grp-disciplina input{background:#1d1522;}
+table.sheet th.grp-disciplina{background:#1d1522;color:#c79bde;}
+table.sheet td.grp-outros input{background:#111823;}
+.stickycol{position:sticky;background:#111823;z-index:2;}
+th.stickycol{background:#0d141e;z-index:3;}
+.sticky0{left:0;width:34px;min-width:34px;max-width:34px;}
+.sticky1{left:34px;width:112px;min-width:112px;max-width:112px;}
+.sticky2{left:146px;width:76px;min-width:76px;max-width:76px;}
+table.sheet td.stickycol input, table.sheet td.stickycol select{width:100%;box-sizing:border-box;}
+.rmbtn{background:none;border:none;color:#ff8190;cursor:pointer;font-size:12px;padding:2px 4px;}
+.rowidx{color:#8290a4;font-size:11px;margin-left:2px;}
+.resultspan{font-size:11px;padding:3px 6px;border-radius:5px;background:#1c2735;color:#8290a4;}
+.resultspan.win{background:#123a29;color:#62e6a8;}
+.resultspan.loss{background:#3d1720;color:#ff8190;}
+.resultspan.draw{background:#3b3013;color:#f3cf62;}
+.corr-warn{background:#3b3013;border:1px solid #5c4a1a;border-radius:9px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:#f3cf62}
+.pillrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mini{font-size:10.5px;color:#8290a4;}
+ul.plain{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6;}
+ul.plain.risk li{color:#f3cf62}
+ul.plain.why li{color:#8fe0b0}
+@media(max-width:800px){.grid2,.grid3,.grid4{grid-template-columns:1fr}.top{flex-direction:column;align-items:flex-start}}
+</style></head><body><div class="wrap">
+
+<div class="top">
+  <div><div class="brand"><b>●</b> Precificador de Odds <span style="font-size:13px;color:#58a0ff;">V3.2</span></div>
+  <div class="sub">planilha de jogos → estatística → modelo → probabilidade → odd justa → EV → decisão</div></div>
+  <div class="tabs">
+    <button class="tab active" data-tab="dados">📥 Dados</button>
+    <button class="tab" data-tab="analise">📊 Estatísticas</button>
+    <button class="tab" data-tab="valor">💰 Precificação</button>
+    <button class="tab" data-tab="multi">🧮 Múltipla</button>
+    <button class="tab" data-tab="historico">🗂 Histórico</button>
+  </div>
+</div>
+
+<!-- ============ DADOS ============ -->
+<section id="dados">
+  <div class="card"><h2>Jogo</h2>
+    <div class="grid4">
+      <div><label>Time A</label><input id="teamAName" placeholder="Nome do Time A" value="Time A"></div>
+      <div><label>Time B</label><input id="teamBName" placeholder="Nome do Time B" value="Time B"></div>
+      <div><label>Campeonato</label><input id="campeonato" placeholder="ex: Brasileirão"></div>
+      <div><label>Data</label><input id="dataJogo" type="date"></div>
+    </div>
+    <div class="grid4" style="margin-top:10px;">
+      <div><label>Local (opcional)</label><input id="localJogo" placeholder="estádio / cidade"></div>
+      <div><label>Time A joga</label><select id="mandanteSelect"><option value="casa">Casa</option><option value="fora">Fora</option></select></div>
+      <div><label>Time B joga</label><input id="mandanteB" disabled value="Fora"></div>
+    </div>
+  </div>
+
+  <div class="card"><h2>Como preencher</h2>
+    <p class="note">Uma linha por partida. Deixe uma célula em branco quando não tiver aquele dado — o sistema nunca transforma célula vazia em zero, só ignora aquele indicador naquele jogo. "Temporada" marca se o jogo é do campeonato atual (peso maior) ou de uma temporada anterior (peso menor, complementar). A ordem das linhas importa: coloque o jogo mais recente na linha 1, depois o segundo mais recente, e assim por diante — é essa ordem que o sistema usa para calcular Últimos 5/10. Role a tabela para o lado para ver todas as colunas; as primeiras ficam fixas.</p>
+    <p class="note">Prefere preencher numa planilha? Baixe o modelo, preencha no Excel/Sheets/Numbers e suba de volta — o sistema reconhece as colunas pelo nome do cabeçalho, então a ordem das colunas na sua planilha não precisa ser exatamente igual.</p>
+    <button class="btn primary" id="downloadTemplate">⬇ Baixar modelo de planilha (.xlsx)</button>
+  </div>
+
+  <div class="card"><h3 id="sheetTitleA">Time A — Histórico de Jogos</h3>
+    <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+      <label class="btn" style="cursor:pointer;margin:0;">📤 Importar planilha (Time A)<input type="file" id="importA" accept=".xlsx,.xls,.csv" style="display:none;"></label>
+      <span class="mini" id="importStatusA"></span>
+    </div>
+    <div class="tablewrap sheetwrap"><table class="sheet"><thead><tr id="headA"></tr></thead><tbody id="rowsA"></tbody></table></div>
+    <button class="btn" id="addRowA" style="margin-top:10px;">+ Adicionar jogo</button>
+    <div class="statline" id="statA" style="margin-top:8px;"></div>
+  </div>
+
+  <div class="card"><h3 id="sheetTitleB">Time B — Histórico de Jogos</h3>
+    <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+      <label class="btn" style="cursor:pointer;margin:0;">📤 Importar planilha (Time B)<input type="file" id="importB" accept=".xlsx,.xls,.csv" style="display:none;"></label>
+      <span class="mini" id="importStatusB"></span>
+    </div>
+    <div class="tablewrap sheetwrap"><table class="sheet"><thead><tr id="headB"></tr></thead><tbody id="rowsB"></tbody></table></div>
+    <button class="btn" id="addRowB" style="margin-top:10px;">+ Adicionar jogo</button>
+    <div class="statline" id="statB" style="margin-top:8px;"></div>
+  </div>
+
+  <div class="card" style="border-color:#3a5a8a;"><h2>⚙️ Configurações do modelo (opcional)</h2>
+    <p class="note">Prioridade padrão: campeonato atual &gt; casa/fora &gt; últimos 5 &gt; temporada anterior. Você pode ajustar o peso relativo de cada fonte — o sistema normaliza automaticamente para somar 100%.</p>
+    <div class="grid4" id="weightSliders"></div>
+    <button class="btn" id="resetWeights" style="margin-top:10px;">Restaurar padrão</button>
+  </div>
+
+  <button class="btn primary" id="go" style="width:100%;padding:13px;font-size:14px;">Analisar</button>
+</section>
+
+<!-- ============ ESTATÍSTICAS ============ -->
+<section id="analise" class="hidden">
+  <div class="card"><div class="row"><h2>Qualidade dos dados</h2></div><div class="grid4" id="dashSum"></div></div>
+  <div class="card"><h2>Confronto — produção × concessão</h2>
+    <p class="note">De onde vem a expectativa de cada indicador neste jogo. "Expectativa" aqui é a média simples das 4 colunas, só para dar uma leitura rápida de intensidade — o modelo de precificação usa produção e concessão ponderadas separadamente para cada lado, não essa média.</p>
+    <div class="tablewrap" id="confrontoTable"></div>
+  </div>
+  <div class="card"><h2>Estatísticas descritivas por categoria</h2>
+    <p class="note">Geral, Últimos 5, Últimos 10, Casa e Fora — calculados automaticamente a partir dos jogos cadastrados. Nenhum número aqui foi inventado ou interpolado.</p>
+    <div id="descStats"></div>
+  </div>
+</section>
+
+<!-- ============ PRECIFICAÇÃO ============ -->
+<section id="valor" class="hidden">
+  <div class="card"><h2>Mercado específico (linha manual)</h2>
+    <p class="note">Não fique limitado às linhas pré-definidas do ranking abaixo — escolha o time, o indicador e digite qualquer linha.</p>
+    <div class="grid4">
+      <div><label>Time</label><select id="customTeam"></select></div>
+      <div><label>Mercado</label><select id="customMarket"></select></div>
+      <div><label>Linha</label><input type="number" step="0.5" id="customLine" placeholder="ex: 7.5"></div>
+      <div><label>Odd da casa</label><input type="number" step="0.01" min="1.01" id="customOdd" placeholder="ex: 1.85"></div>
+    </div>
+    <button class="btn primary" id="customCalcBtn" style="margin-top:10px;">Calcular</button>
+    <div id="customResult"></div>
+  </div>
+  <div id="heroWrap"></div>
+  <div class="card"><h2>Melhores oportunidades</h2>
+    <p class="note">Sem a odd da casa preenchida, o sistema mostra só a qualidade do sinal — nunca "valor", porque valor depende do preço oferecido. Preencha a odd em qualquer linha para ver Edge, EV e a decisão final. Por padrão só aparecem sinais com confiança mínima razoável — a tela não é preenchida com mercados fracos só para ter conteúdo. A probabilidade final é uma estimativa conservadora ancorada no modelo teórico de Poisson daquela linha, não uma probabilidade calibrada a partir de resultados reais — trate como ponto de partida, não como precisão garantida.</p>
+    <label class="statline" style="cursor:pointer;"><input type="checkbox" id="showAllToggle" style="width:auto;margin-right:6px;">mostrar também os sinais fracos (<span id="hiddenCount">0</span> ocultos)</label>
+    <div id="ops"></div>
+  </div>
+</section>
+
+<!-- ============ MÚLTIPLA ============ -->
+<section id="multi" class="hidden">
+  <div class="card"><div class="row"><h2>Gerador de múltiplas</h2>
+    <div class="pillrow">
+      <button class="btn" id="genConservadora">Conservadora (2–3)</button>
+      <button class="btn" id="genEquilibrada">Equilibrada (3–4)</button>
+      <button class="btn" id="genAgressiva">Agressiva (4–6)</button>
+    </div></div>
+    <p class="note">O gerador só usa seleções 🟢 Valor potencial ou 🟡 Valor pequeno (que já tiveram odd preenchida na aba Valor). Ele não busca atingir uma odd específica — a prioridade continua sendo valor, não tamanho de múltipla.</p>
+    <div id="corrWarn"></div>
+    <div id="mout"></div>
+  </div>
+</section>
+
+<!-- ============ HISTÓRICO ============ -->
+<section id="historico" class="hidden">
+  <div class="card"><h2>Resumo</h2><div class="grid4" id="histSummary"></div></div>
+  <div class="card"><h2>Análises salvas</h2><div class="tablewrap" id="histTable"></div></div>
+  <div class="card"><h2>Calibração por faixa de probabilidade</h2><div class="tablewrap" id="calibTable"></div></div>
+  <div class="card"><h2>Desempenho por categoria</h2><div class="tablewrap" id="byCatTable"></div></div>
+</section>
+
+<div class="note" style="text-align:center">"O sistema não existe para encontrar uma aposta. Existe para encontrar uma diferença entre a probabilidade estimada e o preço oferecido pelo mercado." Quando os dados não são suficientes, a resposta certa é não precificar. Em múltiplas com seleções da mesma partida e correlação relevante entre elas, o sistema não finge independência — ele recusa calcular a probabilidade e o EV combinados.</div>
+</div>
+<script>
+/* =========================================================
+   PRECIFICADOR DE ODDS V3.0 — MOTOR CONFIÁVEL
+   ========================================================= */
+
+/* ---------- number parsing (BR decimal comma safe) ---------- */
+function toNum(s){
+  if(s==null) return null;
+  const t = String(s).trim();
+  if(!t) return null;
+  const norm = t.replace(/(\d),(\d)/,'$1.$2');
+  const v = Number(norm);
+  return (isFinite(v) && v>=0) ? v : null;
+}
+
+/* ---------- game log columns ---------- */
+// order matters: this is the CSV/paste column contract shown to the user
+const GAME_LOG_COLUMNS = [
+  'data','local',
+  'gols_favor','gols_contra',
+  'escanteios_favor','escanteios_contra',
+  'finalizacoes_favor','finalizacoes_contra',
+  'finalizacoes_alvo_favor','finalizacoes_alvo_contra',
+  'cartoes_favor','cartoes_contra',
+  'faltas_favor','faltas_contra',
+  'impedimentos_favor','impedimentos_contra',
+  'defesas','passes'
+];
+function parseGameLog(text){
+  const games=[]; const errors=[];
+  if(!text || !text.trim()) return { games, errors };
+  const lines = text.split('\n').map(l=>l.trim()).filter(l=>l.length);
+  lines.forEach((line, idx)=>{
+    const fields = line.split(/[,;\t]/).map(f=>f.trim());
+    if(fields.length < 3){ errors.push('Linha '+(idx+1)+': poucos campos, ignorada.'); return; }
+    const g = { row: idx+1 };
+    GAME_LOG_COLUMNS.forEach((col,i)=>{
+      const raw = fields[i];
+      if(col==='data'){ g.data = raw||''; return; }
+      if(col==='local'){
+        const v=(raw||'').toLowerCase();
+        g.venue = v.startsWith('c') ? 'casa' : (v.startsWith('f') ? 'fora' : null);
+        return;
+      }
+      g[col] = toNum(raw);
+    });
+    games.push(g);
+  });
+  return { games, errors };
+}
+
+/* ---------- auto cuts (roadmap #5: sistema cria os recortes, usuário não calcula nada) ----------
+   Sorted by date (most recent first) before slicing, so row entry order in the UI never matters.
+   Games without a parseable date keep their original relative order and sort after dated ones. */
+function parseDateSafe(d){
+  if(!d) return NaN;
+  const t = Date.parse(d);
+  return isNaN(t) ? NaN : t;
+}
+function sortGamesByDateDesc(games){
+  return games.map((g,i)=>({g,i})).sort((a,b)=>{
+    const ta=parseDateSafe(a.g.data), tb=parseDateSafe(b.g.data);
+    const aValid=!isNaN(ta), bValid=!isNaN(tb);
+    if(aValid && bValid) return tb-ta;
+    if(aValid && !bValid) return -1;
+    if(!aValid && bValid) return 1;
+    return a.i-b.i;
+  }).map(x=>x.g);
+}
+function deriveCuts(games){
+  const sorted = sortGamesByDateDesc(games);
+  return {
+    geral: sorted,
+    last5: sorted.slice(0,5),
+    last10: sorted.slice(0,10),
+    casa: sorted.filter(g=>g.venue==='casa'),
+    fora: sorted.filter(g=>g.venue==='fora'),
+  };
+}
+function seriesFor(games, field){
+  return games.map(g=>g[field]).filter(v=>v!=null);
+}
+
+/* ---------- basic descriptive stats ---------- */
+function mean(a){ return a.length ? a.reduce((s,x)=>s+x,0)/a.length : NaN; }
+function median(a){
+  if(!a.length) return NaN;
+  const s=[...a].sort((x,y)=>x-y); const mid=Math.floor(s.length/2);
+  return s.length%2 ? s[mid] : (s[mid-1]+s[mid])/2;
+}
+function variance(a){ if(a.length<2) return NaN; const m=mean(a); return a.reduce((s,x)=>s+(x-m)*(x-m),0)/(a.length-1); }
+function stdev(a){ return Math.sqrt(variance(a)); }
+function cv(a){ if(a.length<2) return NaN; /* fix #6: CV não é calculável com <2 jogos — antes retornava 0, agora NaN (a UI já mostra "—" para NaN via fmtNum) */ const m=mean(a); return m>0 ? Math.abs(stdev(a)/m) : 0; }
+function descriptiveStats(a){
+  if(!a.length) return { n:0 };
+  return { n:a.length, mean:mean(a), median:median(a), min:Math.min(...a), max:Math.max(...a), stdev:stdev(a), cv:cv(a) };
+}
+
+/* ---------- sample tiers (roadmap #4) ---------- */
+function sampleTier(n){
+  if(n>=15) return 'EXCELENTE';
+  if(n>=12) return 'BOA';
+  if(n>=9) return 'MODERADA';
+  if(n>=6) return 'FRACA';
+  return 'INSUFICIENTE';
+}
+function tierColor(tier){ return { EXCELENTE:'g', BOA:'g', MODERADA:'y', FRACA:'o', INSUFICIENTE:'r' }[tier] || 'r'; }
+
+/* ---------- weighting hierarchy (roadmap #6/#11): atual > casa/fora > últimos5 > anterior
+   Configurable at runtime (not hardcoded forever) so the weights can eventually be tuned
+   against real calibration history — see setSourceWeights()/resetSourceWeights(). ---------- */
+const DEFAULT_SOURCE_WEIGHTS = { cur:0.50, ha:0.25, rec:0.15, prev:0.10 };
+let SOURCE_WEIGHTS = Object.assign({}, DEFAULT_SOURCE_WEIGHTS);
+const SOURCE_REF_N   = { cur:15,   ha:10,   rec:5,    prev:15 };
+const SOURCE_LABELS  = { cur:'Campeonato atual (geral)', ha:'Recorte casa/fora', rec:'Últimos 5', prev:'Temporada anterior' };
+function setSourceWeights(w){
+  const sum = (w.cur||0)+(w.ha||0)+(w.rec||0)+(w.prev||0);
+  if(sum<=0) return false;
+  SOURCE_WEIGHTS = { cur:w.cur/sum, ha:w.ha/sum, rec:w.rec/sum, prev:w.prev/sum };
+  return true;
+}
+function resetSourceWeights(){ SOURCE_WEIGHTS = Object.assign({}, DEFAULT_SOURCE_WEIGHTS); }
+function getSourceWeights(){ return Object.assign({}, SOURCE_WEIGHTS); }
+
+function weightedLambda(dataObj){
+  // fix #3 (KNOWN, NOT FIXED YET — planejado para v3.4): 'rec' (últimos 5) e 'ha' (casa/fora) são
+  // subconjuntos de 'cur' (geral da temporada), não fontes independentes. Tratá-las como pesos
+  // somáveis separados infla a confiança combinada além do que os dados realmente sustentam.
+  // Corrigir isso exige remodelar weightedLambda/estimateLine inteiros — fora do escopo da v3.3.
+  const parts=[];
+  ['cur','ha','rec','prev'].forEach(src=>{
+    const arr = dataObj[src]||[];
+    if(arr.length){
+      const w = SOURCE_WEIGHTS[src]*Math.min(1, arr.length/SOURCE_REF_N[src]);
+      parts.push({ src, mean:mean(arr), n:arr.length, w });
+    }
+  });
+  const sw = parts.reduce((s,p)=>s+p.w,0);
+  const lambda = sw>0 ? parts.reduce((s,p)=>s+p.mean*p.w,0)/sw : NaN;
+  return { lambda, parts, weightSum:sw };
+}
+
+/* ---------- shrinkage (roadmap #13: never 5/5=100%) ---------- */
+function betaBinomial(hits,n){ return n<=0 ? NaN : (hits+1)/(n+2); }
+function shrinkToNeutral(prob, n, ref, prior){
+  ref = ref==null?15:ref; prior = prior==null?0.5:prior;
+  const w = Math.min(1, n/ref);
+  return prob*w + prior*(1-w);
+}
+
+/* ---------- Poisson ---------- */
+function factorial(k){ let f=1; for(let i=2;i<=k;i++) f*=i; return f; }
+function poissonPMF(k,l){ return Math.exp(-l)*Math.pow(l,k)/factorial(k); }
+function poissonOverProb(line, lambda){
+  if(!isFinite(lambda)||lambda<=0) return NaN;
+  const k = Math.floor(line);
+  // numerically stable cumulative sum: build P(X=i) incrementally via P(X=i)=P(X=i-1)*lambda/i,
+  // never computing lambda^k or k! separately (those overflow to Infinity for large lambda/k).
+  let term = Math.exp(-lambda);
+  let cum = term;
+  for(let i=1;i<=k;i++){ term *= lambda/i; cum += term; }
+  return Math.max(0, Math.min(1, 1-cum));
+}
+
+/* ---------- confidence (roadmap #8: CV reduz confiança, não destrói a probabilidade) ---------- */
+function confidenceScore(tier, cvValue){
+  const base = { EXCELENTE:1, BOA:0.82, MODERADA:0.64, FRACA:0.42, INSUFICIENTE:0.2 }[tier] || 0.2;
+  const cvPenalty = isFinite(cvValue) ? Math.min(0.45, cvValue*0.15) : 0.15;
+  return Math.max(0.05, base*(1-cvPenalty));
+}
+function confidenceLabel(conf){
+  if(conf>=0.75) return 'Alta';
+  if(conf>=0.55) return 'Moderada';
+  if(conf>=0.35) return 'Baixa';
+  return 'Muito baixa';
+}
+function uncertaintyLabel(conf, cvValue){
+  const cvHigh = isFinite(cvValue) && cvValue>0.5;
+  if(conf<0.4 || cvHigh) return 'Alta';
+  if(conf<0.65) return 'Moderada';
+  return 'Baixa';
+}
+
+/* ---------- estimate one market line (roadmap #9-12: produção × concessão, vários componentes) ----------
+   teamCuts: {cur,ha,rec,prev} = favor series of the analyzed team
+   oppCuts:  {cur,ha,rec,prev} = contra (conceded) series of the opponent — pass null for favor-only markets */
+function estimateLine(teamCuts, oppCuts, line){
+  const cur = teamCuts.cur||[];
+  if(!cur.length) return { available:false, reason:'sem dados da temporada atual' };
+  const hasOpp = !!(oppCuts && (oppCuts.cur||[]).length>0);
+
+  const teamLambda = weightedLambda(teamCuts);
+  if(!isFinite(teamLambda.lambda)) return { available:false, reason:'lambda indisponível' };
+
+  let lambda, oppLambda=null;
+  if(hasOpp){
+    oppLambda = weightedLambda(oppCuts);
+    lambda = 0.55*teamLambda.lambda + 0.45*oppLambda.lambda;
+  } else {
+    lambda = teamLambda.lambda;
+  }
+  const pPoisson = poissonOverProb(line, lambda);
+
+  const hitsTeam = cur.filter(x=>x>line).length;
+  const hp = betaBinomial(hitsTeam, cur.length);
+  const hpRaw = hitsTeam/cur.length;
+
+  let hc=null, hcRaw=null, hitsOpp=null, nOpp=0, divergence=0;
+  let p;
+  if(hasOpp){
+    const oppCur = oppCuts.cur;
+    hitsOpp = oppCur.filter(x=>x>line).length;
+    hc = betaBinomial(hitsOpp, oppCur.length);
+    hcRaw = hitsOpp/oppCur.length;
+    nOpp = oppCur.length;
+    divergence = Math.abs(hp-hc);
+    p = 0.55*pPoisson + 0.225*hp + 0.225*hc;
+  } else {
+    p = 0.70*pPoisson + 0.30*hp;
+  }
+
+  const nMin = hasOpp ? Math.min(cur.length, nOpp) : cur.length;
+  const cvTeam = cv(cur);
+
+  p = shrinkToNeutral(p, nMin, 15, pPoisson);
+  // fix #4: prior ancorado na probabilidade teórica de Poisson daquela linha específica
+  // (pPoisson), não mais em 0,5 fixo. Isso é uma estimativa conservadora ancorada no modelo
+  // teórico, não uma probabilidade calibrada bruta — ver nota correspondente na interface.
+  // 'p' (mistura empírica) e 'pPoisson' (prior) permanecem variáveis distintas de propósito:
+  // se ficassem iguais, o shrinkage não teria efeito algum, o que seria um bug de implementação.
+  p -= Math.min(0.12, cvTeam*0.04) + divergence*0.10;
+  p = Math.max(0.05, Math.min(0.95, p));
+
+  const tier = sampleTier(nMin);
+  const conf = confidenceScore(tier, cvTeam);
+
+  return {
+    available:true, line, lambda, pPoisson, hp, hc, hpRaw, hcRaw, hitsTeam, hitsOpp,
+    n:nMin, nTeam:cur.length, nOpp, tier, conf, cv:cvTeam, divergence, hasOpp,
+    median:median(cur), stdev:stdev(cur), mean:mean(cur),
+    teamLambdaParts:teamLambda.parts, oppLambdaParts: oppLambda?oppLambda.parts:[],
+    prob:p, fairOdd: 1/p,
+    confidenceLabel: confidenceLabel(conf), uncertaintyLabel: uncertaintyLabel(conf,cvTeam)
+  };
+}
+
+/* ---------- decision (roadmap #17: 5 tiers) ----------
+   Pre-odd: only descriptive tiers (never claims value without a market price).
+   Post-odd: full decision including 🟢/🟡/🔴, gated by sample & consistency filters (#20). */
+function preOddSignal(est){
+  if(!est.available || est.n<6) return 'INSUFICIENTE';
+  if(est.n<9 || est.conf<0.45) return 'PRELIMINAR';
+  return 'PRONTO_PARA_PRECIFICAR';
+}
+function postOddDecision(est, offeredOdd){
+  if(!est.available || est.n<6) return { bucket:'INSUFICIENTE' };
+  const marketProb = 1/offeredOdd;
+  const edgePP = (est.prob - marketProb)*100;
+  const evPct = (est.prob*offeredOdd - 1)*100;
+  // filtro de qualidade (#20): amostra curta, CV alto ou divergência grande nunca vira ALTA confiança
+  const qualityOk = est.n>=9 && est.conf>=0.45 && est.cv<1.0 && est.divergence<0.30;
+  let bucket;
+  if(evPct<=0) bucket='SEM_VALOR';
+  else if(!qualityOk) bucket='SINAL_PRELIMINAR';
+  else if(edgePP>=8 && evPct>=10 && est.n>=12) bucket='VALOR_POTENCIAL';
+  else if(edgePP>=3 && evPct>=3) bucket='VALOR_PEQUENO';
+  else bucket='SINAL_PRELIMINAR';
+  return { bucket, edgePP, evPct, marketProb };
+}
+const BUCKET_META = {
+  VALOR_POTENCIAL: { emoji:'🟢', label:'Valor', color:'g' },
+  VALOR_PEQUENO:   { emoji:'🟡', label:'Valor pequeno', color:'y' },
+  SINAL_PRELIMINAR:{ emoji:'🟠', label:'Sinal', color:'o' },
+  SEM_VALOR:       { emoji:'🔴', label:'Sem valor', color:'r' },
+  INSUFICIENTE:    { emoji:'⚫', label:'Dados insuficientes', color:'r' },
+};
+
+/* ---------- "por que o modelo gostou" / "o que pode dar errado" (roadmap #21-22) ---------- */
+function whyPoints(est, teamName, oppName){
+  const pts=[];
+  if(est.hp>=0.6) pts.push(teamName+' produz acima da linha em '+(est.hp*100).toFixed(0)+'% dos jogos analisados (corrigido).');
+  if(est.hasOpp && est.hc>=0.6) pts.push(oppName+' concede acima da linha em '+(est.hc*100).toFixed(0)+'% dos jogos (corrigido).');
+  if(est.cv<0.35) pts.push('Consistência boa — CV de '+est.cv.toFixed(2)+' indica produção regular, não dependente de outliers.');
+  if(est.n>=15) pts.push('Amostra adequada (n='+est.n+') — hierarquia de dados com boa base.');
+  if(est.hasOpp && est.divergence<0.15) pts.push('Frequência do time e do rival apontam na mesma direção (divergência baixa).');
+  if(!pts.length) pts.push('Sinal presente, mas nenhum critério de reforço adicional se destacou — trate como leitura básica do modelo.');
+  return pts;
+}
+function riskPoints(est){
+  const pts=[];
+  if(est.n<9) pts.push('Amostra mínima usada é curta (n='+est.n+') — tier '+est.tier+'.');
+  if(est.cv>=0.5) pts.push('Alta variabilidade na série do time (CV='+est.cv.toFixed(2)+') — resultado pode variar bastante jogo a jogo.');
+  if(est.hasOpp && est.divergence>=0.20) pts.push('Divergência entre frequência do time e do rival é alta ('+(est.divergence*100).toFixed(0)+' p.p.) — sinais conflitantes.');
+  const haPart = (est.teamLambdaParts||[]).find(p=>p.src==='ha');
+  if(haPart && haPart.n<6) pts.push('Recorte casa/fora tem poucos jogos (n='+haPart.n+') — pesa pouco no cálculo, mas é um ponto cego.');
+  if(!(est.teamLambdaParts||[]).find(p=>p.src==='rec')) pts.push('Não há dados de "últimos 5" preenchidos para captar momento recente.');
+  if(!pts.length) pts.push('Nenhum ponto de atenção crítico identificado nos filtros atuais.');
+  return pts;
+}
+
+/* ---------- correlation heuristics for múltiplas (roadmap #24) ---------- */
+const CATEGORY_GROUP = {
+  gols:'attack', finalizacoes_alvo:'attack', finalizacoes:'attack', escanteios:'attack',
+  faltas:'discipline', cartoes:'discipline', impedimentos:'discipline',
+  passes:'possession', defesas:'defense'
+};
+function pairCorrelation(a,b){
+  if(a.k===b.k && a.team===b.team) return { level:'ALTA', reason:'mesma categoria e mesmo time' };
+  if(a.k===b.k) return { level:'MODERADA', reason:'mesma categoria, times opostos (efeito de jogo comum)' };
+  if(CATEGORY_GROUP[a.k]===CATEGORY_GROUP[b.k] && a.team===b.team) return { level:'LEVE', reason:'categorias relacionadas ('+CATEGORY_GROUP[a.k]+'), mesmo time' };
+  return null;
+}
+function detectCorrelations(selections){
+  const flags=[];
+  for(let i=0;i<selections.length;i++) for(let j=i+1;j<selections.length;j++){
+    const c=pairCorrelation(selections[i],selections[j]);
+    if(c) flags.push({ a:selections[i].txt, b:selections[j].txt, ...c });
+  }
+  return flags;
+}
+
+/* ---------- múltiplas geradas (roadmap #25, fix #2: evita ALTA, MODERADA só como último recurso) ---------- */
+function selectWithCorrelationLimit(candidates, targetCount){
+  const selected = [];
+  function conflictLevel(cand){
+    let level = null;
+    for(const sel of selected){
+      const c = pairCorrelation({k:cand.k,team:cand.team}, {k:sel.k,team:sel.team});
+      if(c && c.level==='ALTA') return 'ALTA';
+      if(c && c.level==='MODERADA') level = 'MODERADA';
+    }
+    return level;
+  }
+  // passo 1: só aceita candidatos sem conflito ALTA ou MODERADA
+  for(const cand of candidates){
+    if(selected.length>=targetCount) break;
+    const lvl = conflictLevel(cand);
+    if(lvl==='ALTA' || lvl==='MODERADA') continue;
+    selected.push(cand);
+  }
+  // passo 2: só agora, se ainda faltar gente, aceita MODERADA (nunca ALTA) e marca a seleção
+  if(selected.length<targetCount){
+    for(const cand of candidates){
+      if(selected.length>=targetCount) break;
+      if(selected.includes(cand)) continue;
+      const lvl = conflictLevel(cand);
+      if(lvl==='ALTA') continue;
+      if(lvl==='MODERADA') cand.__moderateFlag = true;
+      selected.push(cand);
+    }
+  }
+  return selected;
+}
+function buildMultiples(rankedOps){
+  const usable = rankedOps.filter(o=>o.lastDecision && (o.lastDecision.bucket==='VALOR_POTENCIAL'||o.lastDecision.bucket==='VALOR_PEQUENO'));
+  return {
+    conservadora: selectWithCorrelationLimit(usable, 3),
+    equilibrada: selectWithCorrelationLimit(usable, 4),
+    agressiva: selectWithCorrelationLimit(usable, 6),
+  };
+}
+
+/* ---------- calibration / backtest ---------- */
+function brierScore(records){ return records.length ? mean(records.map(r=>(r.prob-r.outcome)**2)) : NaN; }
+function roiPct(records){
+  if(!records.length) return NaN;
+  return mean(records.map(r=> r.outcome===1 ? (r.odd-1)*100 : -100));
+}
+function clvPct(records){
+  const w=records.filter(r=>r.closingOdd);
+  return w.length ? mean(w.map(r=>(r.odd/r.closingOdd-1)*100)) : NaN;
+}
+
+if(typeof module !== 'undefined' && module.exports){
+  module.exports = { toNum, GAME_LOG_COLUMNS, parseGameLog, deriveCuts, seriesFor, parseDateSafe, sortGamesByDateDesc,
+    mean, median, variance, stdev, cv, descriptiveStats,
+    sampleTier, tierColor, SOURCE_WEIGHTS, DEFAULT_SOURCE_WEIGHTS, SOURCE_REF_N, SOURCE_LABELS,
+    setSourceWeights, resetSourceWeights, getSourceWeights, weightedLambda,
+    betaBinomial, shrinkToNeutral, poissonPMF, poissonOverProb, confidenceScore, confidenceLabel, uncertaintyLabel,
+    estimateLine, preOddSignal, postOddDecision, BUCKET_META,
+    whyPoints, riskPoints, CATEGORY_GROUP, pairCorrelation, detectCorrelations, buildMultiples,
+    brierScore, roiPct, clvPct };
+}
+
+
+/* =========================================================
+   DOM LOGIC — Precificador de Odds V3.2 (planilha estruturada)
+   ========================================================= */
+const CATS = [
+  { nm:'Gols', k:'gols', favor:'gols_favor', contra:'gols_contra', lines:[0.5,1.5,2.5,3.5] },
+  { nm:'Escanteios', k:'escanteios', favor:'escanteios_favor', contra:'escanteios_contra', lines:[2.5,3.5,4.5,5.5,6.5] },
+  { nm:'Finalizações', k:'finalizacoes', favor:'finalizacoes_favor', contra:'finalizacoes_contra', lines:[7.5,9.5,11.5,13.5,15.5,17.5] },
+  { nm:'Finalizações no Alvo', k:'finalizacoes_alvo', favor:'finalizacoes_alvo_favor', contra:'finalizacoes_alvo_contra', lines:[2.5,3.5,4.5,5.5,6.5] },
+  { nm:'Cartões', k:'cartoes', favor:'cartoes_favor', contra:'cartoes_contra', lines:[1.5,2.5,3.5,4.5,5.5] },
+  { nm:'Faltas', k:'faltas', favor:'faltas_favor', contra:'faltas_contra', lines:[12.5,14.5,16.5,18.5,20.5] },
+  { nm:'Impedimentos', k:'impedimentos', favor:'impedimentos_favor', contra:'impedimentos_contra', lines:[1.5,2.5,3.5,4.5] },
+  { nm:'Defesas do Goleiro', k:'defesas', favor:'defesas', contra:null, lines:[1.5,2.5,3.5,4.5] },
+  { nm:'Passes', k:'passes', favor:'passes', contra:null, lines:[299.5,349.5,399.5,449.5,499.5] },
+];
+const TOTAL_MARKETS = [
+  { nm:'Gols — Total', k:'gols', lines:[1.5,2.5,3.5,4.5] },
+  { nm:'Escanteios — Total', k:'escanteios', lines:[7.5,8.5,9.5,10.5,11.5] },
+];
+
+/* ---------- shared Total-market estimator (fixes #4 e #5, usado por buildOps() e pela calculadora manual) ----------
+   Total markets não têm frequência histórica pareada (não existe "total do jogo" observado
+   jogo-a-jogo nos dados, só produção/concessão separadas de cada time) — então 'prob' já É a
+   probabilidade teórica de Poisson (pPoisson), sem um componente empírico distinto para misturar.
+   fix #4: por isso NÃO chamamos shrinkToNeutral aqui — encolher pPoisson em direção a um prior
+   igual a ele mesmo seria um no-op (prob===prior), exatamente o erro que o fix #4 pede para evitar
+   na função geral. A escolha de design foi: pular o shrink explicitamente neste caso específico,
+   em vez de fingir uma distinção entre prob e prior que não existe para este mercado.
+   fix #5: aplicamos a mesma penalização por variabilidade (CV) que os mercados individuais já
+   recebiam, usando a média do CV dos dois lados (cvAvg) — antes essa variável só entrava na
+   confiança exibida, nunca na probabilidade. */
+function computeTotalMarketEstimate(k, line){
+  const estA = estimateLine(S.A.cuts[k].favor, S.B.cuts[k].contra, line);
+  const estB = estimateLine(S.B.cuts[k].favor, S.A.cuts[k].contra, line);
+  if(!estA.available || !estB.available) return { available:false, reason:'sem dados suficientes' };
+  const totalLambda = estA.lambda + estB.lambda;
+  const nMin = Math.min(estA.n, estB.n);
+  if(nMin<6) return { available:false, reason:'amostra mínima abaixo de 6 jogos', n:nMin };
+  const pPoisson = poissonOverProb(line, totalLambda);
+  const cvParts = [estA.cv, estB.cv].filter(v=>isFinite(v));
+  const cvAvg = cvParts.length ? mean(cvParts) : NaN;
+  let p = pPoisson;
+  if(isFinite(cvAvg)) p -= Math.min(0.12, cvAvg*0.04); // fix #5
+  p = Math.max(0.05, Math.min(0.95, p));
+  const tier = sampleTier(nMin);
+  const conf = confidenceScore(tier, cvAvg);
+  return { available:true, line, lambda:totalLambda, pPoisson, hp:null, hc:null, n:nMin, nTeam:nMin, nOpp:nMin,
+    tier, conf, cv:cvAvg, divergence:0, hasOpp:true, median:NaN, stdev:NaN,
+    teamLambdaParts:[{src:'cur',n:nMin}], oppLambdaParts:[],
+    prob:p, fairOdd:1/p, confidenceLabel:confidenceLabel(conf), uncertaintyLabel:uncertaintyLabel(conf,cvAvg),
+    isTotal:true, expA:estA.lambda, expB:estB.lambda };
+}
+const S = { A:{name:'Time A',games:[],gamesPrev:[],cuts:{}}, B:{name:'Time B',games:[],gamesPrev:[],cuts:{}}, jogo:{}, ops:[], multi:[] };
+const $=x=>document.getElementById(x);
+function fmtPct(v,d){ return isFinite(v) ? (v*100).toFixed(d==null?1:d)+'%' : '—'; }
+function fmtNum(v,d){ return isFinite(v) ? v.toFixed(d==null?2:d) : '—'; }
+
+/* ---------- configurable weights (roadmap #11) ---------- */
+function renderWeightSliders(){
+  const w = getSourceWeights();
+  const labels = { cur:'Campeonato atual', ha:'Casa/Fora', rec:'Últimos 5', prev:'Temporada anterior' };
+  $('weightSliders').innerHTML = Object.keys(labels).map(k=>`
+    <div><label>${labels[k]} (${Math.round(w[k]*100)}%)</label>
+      <input type="range" min="0" max="100" value="${Math.round(w[k]*100)}" data-wkey="${k}" id="wslider_${k}"></div>
+  `).join('');
+  document.querySelectorAll('[data-wkey]').forEach(sl=>{
+    sl.oninput = ()=>{
+      const cur = { cur:+$('wslider_cur').value, ha:+$('wslider_ha').value, rec:+$('wslider_rec').value, prev:+$('wslider_prev').value };
+      setSourceWeights(cur);
+      localStorage.setItem('precificadorWeightsV31', JSON.stringify(getSourceWeights()));
+      renderWeightSliders();
+    };
+  });
+}
+(function initWeights(){
+  const saved = localStorage.getItem('precificadorWeightsV31');
+  if(saved){ try{ setSourceWeights(JSON.parse(saved)); }catch(e){} }
+  renderWeightSliders();
+})();
+$('resetWeights').onclick = ()=>{
+  resetSourceWeights();
+  localStorage.removeItem('precificadorWeightsV31');
+  renderWeightSliders();
+};
+
+$('mandanteSelect').addEventListener('change', ()=>{
+  $('mandanteB').value = $('mandanteSelect').value==='casa' ? 'Fora' : 'Casa';
+});
+
+/* =========================================================
+   PLANILHA DE ENTRADA — jogo por linha, célula por indicador
+   ========================================================= */
+const SHEET_COLS = [
+  { key:'idx', label:'#', type:'idx', sticky:'sticky0' },
+  { key:'adversario', label:'Adversário', type:'text', sticky:'sticky1' },
+  { key:'venue', label:'Casa/Fora', type:'venue', sticky:'sticky2' },
+  { key:'temporada', label:'Temporada', type:'temporada' },
+  { key:'resultado', label:'Resultado', type:'resultado' },
+  { key:'gols_favor', label:'Gols Pró', type:'number', group:'producao' },
+  { key:'gols_contra', label:'Gols Contra', type:'number', group:'concessao' },
+  { key:'escanteios_favor', label:'Esc. Pró', type:'number', group:'producao' },
+  { key:'escanteios_contra', label:'Esc. Contra', type:'number', group:'concessao' },
+  { key:'finalizacoes_favor', label:'Final. Pró', type:'number', group:'producao' },
+  { key:'finalizacoes_contra', label:'Final. Contra', type:'number', group:'concessao' },
+  { key:'finalizacoes_alvo_favor', label:'No Alvo Pró', type:'number', group:'producao' },
+  { key:'finalizacoes_alvo_contra', label:'No Alvo Contra', type:'number', group:'concessao' },
+  { key:'faltas_favor', label:'Faltas Pró', type:'number', group:'disciplina' },
+  { key:'faltas_contra', label:'Faltas Contra', type:'number', group:'disciplina' },
+  { key:'cartoes_favor', label:'Cartões Pró', type:'number', group:'disciplina' },
+  { key:'cartoes_contra', label:'Cartões Contra', type:'number', group:'disciplina' },
+  { key:'impedimentos_favor', label:'Imped. Pró', type:'number', group:'disciplina' },
+  { key:'impedimentos_contra', label:'Imped. Contra', type:'number', group:'disciplina' },
+  { key:'passes', label:'Passes', type:'number', group:'outros' },
+  { key:'defesas', label:'Defesas', type:'number', group:'outros' },
+];
+let rowCounter = 0;
+function sheetHeaderHTML(){
+  return SHEET_COLS.map(c=>`<th class="${c.sticky?'stickycol '+c.sticky:''} ${c.group?'grp-'+c.group:''}">${c.label}</th>`).join('');
+}
+function cellHTML(team, rowId, col){
+  const id = team+'_'+rowId+'_'+col.key;
+  const cls = (col.sticky?'stickycol '+col.sticky:'') + (col.group?' grp-'+col.group:'');
+  if(col.type==='idx') return `<td class="${cls}"><button class="rmbtn" type="button" data-rm="${rowId}" data-team="${team}" title="Remover jogo">✕</button><span class="rowidx"></span></td>`;
+  if(col.type==='date') return `<td class="${cls}"><input type="date" id="${id}"></td>`;
+  if(col.type==='text') return `<td class="${cls}"><input type="text" id="${id}" placeholder="opcional" style="width:100px;"></td>`;
+  if(col.type==='venue') return `<td class="${cls}"><select id="${id}"><option value="">-</option><option value="casa">Casa</option><option value="fora">Fora</option></select></td>`;
+  if(col.type==='temporada') return `<td class="${cls}"><select id="${id}"><option value="atual">Atual</option><option value="anterior">Anterior</option></select></td>`;
+  if(col.type==='resultado') return `<td class="${cls}"><span class="resultspan" id="${id}">—</span></td>`;
+  return `<td class="${cls}"><input type="number" step="1" min="0" id="${id}" style="width:56px;"></td>`;
+}
+function createRow(team){
+  const rowId = 'r'+(rowCounter++);
+  const tr = document.createElement('tr');
+  tr.dataset.rowId = rowId;
+  tr.innerHTML = SHEET_COLS.map(c=>cellHTML(team,rowId,c)).join('');
+  return tr;
+}
+function wireRow(team, tr){
+  const rowId = tr.dataset.rowId;
+  const gf = document.getElementById(team+'_'+rowId+'_gols_favor');
+  const gc = document.getElementById(team+'_'+rowId+'_gols_contra');
+  const rs = document.getElementById(team+'_'+rowId+'_resultado');
+  function updateResult(){
+    const a=toNum(gf.value), b=toNum(gc.value);
+    if(a==null||b==null){ rs.textContent='—'; rs.className='resultspan'; return; }
+    if(a>b){ rs.textContent='Vitória'; rs.className='resultspan win'; }
+    else if(a<b){ rs.textContent='Derrota'; rs.className='resultspan loss'; }
+    else { rs.textContent='Empate'; rs.className='resultspan draw'; }
+  }
+  gf.addEventListener('input', updateResult);
+  gc.addEventListener('input', updateResult);
+  tr.querySelector('[data-rm]').addEventListener('click', ()=>{
+    tr.remove();
+    renumberRows(team);
+  });
+}
+function renumberRows(team){
+  const tbody = $('rows'+team);
+  [...tbody.children].forEach((tr,i)=>{ tr.querySelector('.rowidx').textContent = i+1; });
+}
+function addRow(team, count){
+  const tbody = $('rows'+team);
+  for(let i=0;i<(count||1);i++){
+    const tr = createRow(team);
+    tbody.appendChild(tr);
+    wireRow(team, tr);
+  }
+  renumberRows(team);
+}
+function initSheet(team){
+  $('head'+team).innerHTML = sheetHeaderHTML();
+  addRow(team, 15);
+}
+initSheet('A'); initSheet('B');
+$('addRowA').onclick = ()=>addRow('A',1);
+$('addRowB').onclick = ()=>addRow('B',1);
+
+/* =========================================================
+   IMPORTAR/EXPORTAR PLANILHA (.xlsx/.xls/.csv)
+   ========================================================= */
+const TEMPLATE_HEADERS = [
+  ['adversario','Adversário'], ['venue','Casa/Fora'], ['temporada','Temporada'],
+  ['gols_favor','Gols Pró'], ['gols_contra','Gols Contra'],
+  ['escanteios_favor','Escanteios Pró'], ['escanteios_contra','Escanteios Contra'],
+  ['finalizacoes_favor','Finalizações Pró'], ['finalizacoes_contra','Finalizações Contra'],
+  ['finalizacoes_alvo_favor','No Alvo Pró'], ['finalizacoes_alvo_contra','No Alvo Contra'],
+  ['faltas_favor','Faltas Pró'], ['faltas_contra','Faltas Contra'],
+  ['cartoes_favor','Cartões Pró'], ['cartoes_contra','Cartões Contra'],
+  ['impedimentos_favor','Impedimentos Pró'], ['impedimentos_contra','Impedimentos Contra'],
+  ['passes','Passes'], ['defesas','Defesas'],
+];
+const NUMBER_KEYS = SHEET_COLS.filter(c=>c.type==='number').map(c=>c.key);
+
+// candidatos de nome de coluna aceitos na importação (normalizados: sem acento, sem espaço, minúsculo)
+const HEADER_CANDIDATES = {
+  adversario: ['adversario','oponente','rival','opponent'],
+  venue: ['casafora','local','mandante','venue','mando'],
+  temporada: ['temporada','season'],
+  gols_favor: ['golspro','golsfavor','golsmarcados','gf','goalsfor'],
+  gols_contra: ['golscontra','golssofridos','ga','goalsagainst'],
+  escanteios_favor: ['escanteiospro','escanteiosfavor','cantospro','cornerspro','corners'],
+  escanteios_contra: ['escanteioscontra','cantoscontra','cornerscontra'],
+  finalizacoes_favor: ['finalizacoespro','finalizacoesfavor','chutespro','shotspro','finalizacoes'],
+  finalizacoes_contra: ['finalizacoescontra','chutescontra','shotscontra'],
+  finalizacoes_alvo_favor: ['noalvopro','finalizacoesnoalvopro','alvopro','shotsontargetpro','noalvo','sotpro','sotfavor'],
+  finalizacoes_alvo_contra: ['noalvocontra','finalizacoesnoalvocontra','alvocontra','sotcontra'],
+  faltas_favor: ['faltaspro','faltascometidas','faltasfavor','foulspro'],
+  faltas_contra: ['faltascontra','faltassofridas','foulscontra'],
+  cartoes_favor: ['cartoespro','cartoesrecebidos','cartoesfavor','cardspro'],
+  cartoes_contra: ['cartoescontra','cartoesprovocados','cardscontra'],
+  impedimentos_favor: ['impedimentospro','impedimentosfavor','offsidespro'],
+  impedimentos_contra: ['impedimentoscontra','offsidescontra'],
+  passes: ['passes','passescompletos'],
+  defesas: ['defesas','defesasgoleiro','saves'],
+};
+function normalizeHeader(s){
+  return (s==null?'':String(s)).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+}
+function guessColumn(headers, candidates){
+  for(const h of headers){
+    const n = normalizeHeader(h);
+    if(candidates.some(c => n===c || n.includes(c))) return h;
+  }
+  return null;
+}
+function buildHeaderMap(headers){
+  const map = {};
+  Object.keys(HEADER_CANDIDATES).forEach(key=>{
+    map[key] = guessColumn(headers, HEADER_CANDIDATES[key]);
+  });
+  return map;
+}
+function normalizeVenue(v){
+  const n = normalizeHeader(v);
+  if(n.startsWith('c')) return 'casa';
+  if(n.startsWith('f')) return 'fora';
+  return '';
+}
+function normalizeTemporada(v){
+  const n = normalizeHeader(v);
+  return n.includes('anterior') ? 'anterior' : 'atual';
+}
+
+function importGamesFromRows(team, rows, headerMap, unmatched){
+  const tbody = $('rows'+team);
+  tbody.innerHTML = '';
+  rows.forEach(row=>{
+    const tr = createRow(team);
+    tbody.appendChild(tr);
+    wireRow(team, tr);
+    const rowId = tr.dataset.rowId;
+    if(headerMap.adversario && row[headerMap.adversario]!=null){
+      document.getElementById(team+'_'+rowId+'_adversario').value = String(row[headerMap.adversario]);
+    }
+    if(headerMap.venue){
+      const vv = normalizeVenue(row[headerMap.venue]);
+      if(vv) document.getElementById(team+'_'+rowId+'_venue').value = vv;
+    }
+    document.getElementById(team+'_'+rowId+'_temporada').value = headerMap.temporada ? normalizeTemporada(row[headerMap.temporada]) : 'atual';
+    NUMBER_KEYS.forEach(k=>{
+      if(!headerMap[k]) return;
+      const raw = row[headerMap[k]];
+      if(raw==null || raw==='') return;
+      const n = toNum(String(raw));
+      if(n!=null) document.getElementById(team+'_'+rowId+'_'+k).value = n;
+    });
+    document.getElementById(team+'_'+rowId+'_gols_favor').dispatchEvent(new Event('input'));
+  });
+  if(!rows.length) addRow(team, 15); // planilha vazia: volta ao estado inicial em vez de deixar a tabela sem nenhuma linha
+  renumberRows(team);
+  sheetStats(team);
+}
+
+async function readSpreadsheetFile(file){
+  const isCsv = /\.csv$/i.test(file.name);
+  const buf = await file.arrayBuffer();
+  const wb = isCsv
+    ? XLSX.read(new TextDecoder('utf-8').decode(buf), { type:'string', raw:false })
+    : XLSX.read(buf, { type:'array', cellDates:true });
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(sheet, { defval:null, raw:true });
+  const headers = rows.length ? Object.keys(rows[0]) : (XLSX.utils.sheet_to_json(sheet, { header:1 })[0] || []);
+  return { rows, headers };
+}
+function wireImport(team, inputId, statusId){
+  document.getElementById(inputId).addEventListener('change', async (e)=>{
+    const file = e.target.files[0];
+    const statusEl = $(statusId);
+    if(!file) return;
+    if(typeof XLSX === 'undefined'){
+      statusEl.innerHTML = '<span style="color:#ff8190;">Essa função precisa carregar uma biblioteca externa na primeira vez — abra o app com internet uma vez e tente de novo. Depois disso funciona offline normalmente.</span>';
+      e.target.value = '';
+      return;
+    }
+    statusEl.textContent = 'Lendo arquivo...';
+    try{
+      const { rows, headers } = await readSpreadsheetFile(file);
+      if(!rows.length){ statusEl.innerHTML = '<span style="color:#ff8190;">Planilha vazia ou não reconhecida.</span>'; return; }
+      const headerMap = buildHeaderMap(headers);
+      const missingRequired = ['venue','gols_favor'].filter(k=>!headerMap[k]);
+      if(missingRequired.length){
+        statusEl.innerHTML = '<span style="color:#ff8190;">Não encontrei a coluna de '+(missingRequired.includes('venue')?'"Casa/Fora"':'"Gols Pró"')+'. Confira os nomes dos cabeçalhos ou baixe o modelo.</span>';
+        return;
+      }
+      const ok = confirm('Isso vai substituir todas as linhas atuais do '+(team==='A'?S.A.name||'Time A':S.B.name||'Time B')+' por '+rows.length+' jogo(s) da planilha. Continuar?');
+      if(!ok){ statusEl.textContent=''; e.target.value=''; return; }
+      importGamesFromRows(team, rows, headerMap);
+      const unmatched = Object.keys(HEADER_CANDIDATES).filter(k=>!headerMap[k] && k!=='adversario');
+      statusEl.innerHTML = '<span style="color:#62e6a8;">'+rows.length+' jogo(s) importado(s).</span>'
+        + (unmatched.length ? ' <span style="color:#f3cf62;">Colunas não encontradas (deixadas em branco): '+unmatched.map(k=>TEMPLATE_HEADERS.find(h=>h[0]===k)[1]).join(', ')+'.</span>' : '');
+    }catch(err){
+      statusEl.innerHTML = '<span style="color:#ff8190;">Erro ao ler o arquivo: '+err.message+'</span>';
+    }
+    e.target.value = '';
+  });
+}
+wireImport('A','importA','importStatusA');
+wireImport('B','importB','importStatusB');
+
+$('downloadTemplate').onclick = ()=>{
+  if(typeof XLSX === 'undefined'){
+    alert('Essa função precisa carregar uma biblioteca externa na primeira vez — abra o app com internet uma vez e tente de novo. Depois disso funciona offline normalmente.');
+    return;
+  }
+  const headers = TEMPLATE_HEADERS.map(h=>h[1]);
+  const example = [
+    ['Palmeiras','Casa','Atual',2,1,6,4,14,10,6,4,1,2,10,12,2,3,450,3],
+    ['Corinthians','Fora','Atual',1,2,4,5,10,12,3,5,2,1,12,10,1,4,420,2],
+  ];
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...example]);
+  ws['!cols'] = headers.map(()=>({ wch:14 }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Jogos');
+  const notes = XLSX.utils.aoa_to_sheet([
+    ['Como usar este modelo'],
+    ['Uma linha por jogo. Pode deixar células em branco quando não tiver o dado — nunca vira zero.'],
+    ['Casa/Fora: escreva Casa ou Fora.'],
+    ['Temporada: escreva Atual ou Anterior (jogos de temporada anterior pesam menos no modelo).'],
+    ['A ordem das colunas pode mudar — o sistema reconhece pelo nome do cabeçalho.'],
+    ['A ordem das LINHAS importa: coloque o jogo mais recente na primeira linha, depois o segundo mais recente, e assim por diante.'],
+    ['As duas primeiras linhas de dados são só exemplo — apague antes de subir os seus jogos de verdade.'],
+  ]);
+  XLSX.utils.book_append_sheet(wb, notes, 'Instruções');
+  XLSX.writeFile(wb, 'modelo_jogos_precificador.xlsx');
+};
+
+/* ---------- read games directly from the sheet (blank row = not counted, never zero) ---------- */
+function readTableGames(team){
+  const tbody = $('rows'+team);
+  const numberKeys = SHEET_COLS.filter(c=>c.type==='number').map(c=>c.key);
+  const games=[];
+  [...tbody.children].forEach(tr=>{
+    const rowId = tr.dataset.rowId;
+    const g = {};
+    g.adversario = document.getElementById(team+'_'+rowId+'_adversario').value || '';
+    g.venue = document.getElementById(team+'_'+rowId+'_venue').value || null;
+    g.temporada = document.getElementById(team+'_'+rowId+'_temporada').value || 'atual';
+    numberKeys.forEach(k=>{ g[k] = toNum(document.getElementById(team+'_'+rowId+'_'+k).value); });
+    const hasAnyStat = numberKeys.some(k=>g[k]!=null);
+    if(g.venue || hasAnyStat) games.push(g);
+  });
+  return games;
+}
+function sheetStats(team){
+  const games = readTableGames(team);
+  const atual = games.filter(g=>g.temporada!=='anterior');
+  const anterior = games.filter(g=>g.temporada==='anterior');
+  const el = $('stat'+team);
+  if(!games.length){ el.innerHTML=''; return; }
+  const tier = sampleTier(atual.length);
+  el.innerHTML = `<b>${atual.length}</b> jogos da temporada atual (${tier})` + (anterior.length? ` + <b>${anterior.length}</b> da temporada anterior` : '');
+}
+['A','B'].forEach(team=>{
+  $('rows'+team).addEventListener('input', ()=>sheetStats(team));
+});
+
+/* ---------- build cuts from the sheet data ---------- */
+function buildTeamCuts(allGames, role){
+  const games = allGames.filter(g=>g.temporada!=='anterior');
+  const gamesPrev = allGames.filter(g=>g.temporada==='anterior');
+  const derived = deriveCuts(games);
+  const haCut = role==='casa' ? derived.casa : derived.fora;
+  const out={};
+  CATS.forEach(cat=>{
+    out[cat.k] = {
+      favor: {
+        cur: seriesFor(derived.geral, cat.favor),
+        ha: seriesFor(haCut, cat.favor),
+        rec: seriesFor(derived.last5, cat.favor),
+        prev: seriesFor(gamesPrev, cat.favor)
+      },
+      contra: cat.contra ? {
+        cur: seriesFor(derived.geral, cat.contra),
+        ha: seriesFor(haCut, cat.contra),
+        rec: seriesFor(derived.last5, cat.contra),
+        prev: seriesFor(gamesPrev, cat.contra)
+      } : null,
+      derived
+    };
+  });
+  return out;
+}
+
+/* ---------- build ranked ops ---------- */
+function buildOps(){
+  const out=[];
+  CATS.forEach(cat=>{
+    ['A','B'].forEach(team=>{
+      const opp = team==='A'?'B':'A';
+      const teamCuts = S[team].cuts[cat.k].favor;
+      const oppCuts = cat.contra ? S[opp].cuts[cat.k].contra : null;
+      cat.lines.forEach(line=>{
+        const est = estimateLine(teamCuts, oppCuts, line);
+        if(!est.available || est.n<6) return;
+        out.push({ txt:`${S[team].name} — ${cat.nm} +${line}`, team, k:cat.k, nm:cat.nm, line, teamName:S[team].name, oppName:S[opp].name, est });
+      });
+    });
+  });
+  TOTAL_MARKETS.forEach(tm=>{
+    tm.lines.forEach(line=>{
+      const est = computeTotalMarketEstimate(tm.k, line);
+      if(!est.available) return;
+      out.push({ txt:tm.nm+' +'+line, team:'Total', k:tm.k, nm:tm.nm, line, teamName:S.A.name+' + '+S.B.name, oppName:'', est });
+    });
+  });
+  out.sort((a,b)=>(b.est.prob*b.est.conf)-(a.est.prob*a.est.conf));
+  return out.slice(0,40);
+}
+
+/* ---------- Análise tab: dashboard + descriptive stats ---------- */
+function renderDashboard(){
+  const allCur = [];
+  ['A','B'].forEach(t=> CATS.forEach(cat=>{ const s=S[t].cuts[cat.k].favor.cur; if(s.length) allCur.push(s.length); }));
+  const mn = allCur.length ? Math.min(...allCur) : 0;
+  const tier = sampleTier(mn);
+  const analyzedCount = S.ops.length;
+  $('dashSum').innerHTML = [
+    ['Confronto', S.A.name+' x '+S.B.name],
+    ['Qualidade dos dados', tier],
+    ['Menor amostra (geral)', mn+' jogos'],
+    ['Mercados analisados', analyzedCount],
+  ].map(x=>`<div class="kpi"><small>${x[0]}</small><div class="big" style="font-size:16px;">${x[1]}</div></div>`).join('');
+}
+function renderDescStats(){
+  let html='';
+  ['A','B'].forEach(t=>{
+    html += `<h3>${S[t].name}</h3>`;
+    CATS.forEach(cat=>{
+      const cuts = S[t].cuts[cat.k];
+      const rows = [
+        ['Geral', cuts.favor.cur, cuts.contra?cuts.contra.cur:null],
+        ['Últimos 5', cuts.favor.rec, cuts.contra?cuts.contra.rec:null],
+        ['Últimos 10', seriesFor(cuts.derived.last10, cat.favor), cuts.contra?seriesFor(cuts.derived.last10, cat.contra):null],
+        ['Casa', seriesFor(cuts.derived.casa, cat.favor), cuts.contra?seriesFor(cuts.derived.casa, cat.contra):null],
+        ['Fora', seriesFor(cuts.derived.fora, cat.favor), cuts.contra?seriesFor(cuts.derived.fora, cat.contra):null],
+      ];
+      const trs = rows.map(([label, favorArr, contraArr])=>{
+        const ds = descriptiveStats(favorArr||[]);
+        const dc = contraArr ? descriptiveStats(contraArr) : null;
+        return `<tr><td>${label}</td><td>${ds.n||0}</td><td>${fmtNum(ds.mean)}</td><td>${fmtNum(ds.median)}</td><td>${isFinite(ds.min)?ds.min:'—'}</td><td>${isFinite(ds.max)?ds.max:'—'}</td><td>${fmtNum(ds.stdev)}</td><td>${fmtNum(ds.cv)}</td><td>${dc?fmtNum(dc.mean):'—'}</td></tr>`;
+      }).join('');
+      html += `<details><summary>${cat.nm}</summary><div class="tablewrap"><table><thead><tr><th>Corte</th><th>N</th><th>Média</th><th>Mediana</th><th>Mín</th><th>Máx</th><th>DP</th><th>CV</th><th>Média Contra</th></tr></thead><tbody>${trs}</tbody></table></div></details>`;
+    });
+  });
+  $('descStats').innerHTML = html;
+}
+
+/* ---------- Valor tab ---------- */
+function breakdownHTML(o){
+  const e=o.est;
+  if(e.isTotal){
+    return `<div class="breakrow"><span>Expectativa ${o.teamName.split(' + ')[0]}</span><span><b>${fmtNum(e.expA)}</b></span></div>
+      <div class="breakrow"><span>Expectativa ${o.teamName.split(' + ')[1]||'Rival'}</span><span><b>${fmtNum(e.expB)}</b></span></div>
+      <div class="breakrow"><span>Lambda total (soma)</span><span><b>${fmtNum(e.lambda)}</b></span></div>
+      <div class="breakrow"><span>P(Over) via Poisson</span><span><b>${fmtPct(e.pPoisson)}</b></span></div>`;
+  }
+  return `<div class="breakrow"><span>Lambda (produção×concessão)</span><span><b>${fmtNum(e.lambda)}</b></span></div>
+    <div class="breakrow"><span>P(Over) via Poisson</span><span><b>${fmtPct(e.pPoisson)}</b></span></div>
+    <div class="breakrow"><span>Frequência do time (bruta → corrigida)</span><span>${e.hitsTeam}/${e.nTeam}=${fmtPct(e.hitsTeam/e.nTeam)} &rarr; <b>${fmtPct(e.hp)}</b></span></div>
+    ${e.hasOpp?`<div class="breakrow"><span>Frequência concedida pelo rival (bruta → corrigida)</span><span>${e.hitsOpp}/${e.nOpp}=${fmtPct(e.hitsOpp/e.nOpp)} &rarr; <b>${fmtPct(e.hc)}</b></span></div>
+    <div class="breakrow"><span>Divergência time vs rival</span><span><b>${fmtPct(e.divergence)}</b></span></div>`:'<div class="breakrow"><span>Mercado sem concessão pareada (categoria só-produção)</span><span>—</span></div>'}
+    <div class="breakrow"><span>Mediana / CV da série</span><span><b>${fmtNum(e.median)}</b> / <b>${fmtNum(e.cv)}</b></span></div>
+    <div class="breakrow"><span>Confiança / Incerteza</span><span><b>${e.confidenceLabel}</b> / <b>${e.uncertaintyLabel}</b></span></div>
+    <div class="breakrow"><span>Fontes no cálculo</span><span style="text-align:right;">${e.teamLambdaParts.map(p=>SOURCE_LABELS[p.src]+' (n='+p.n+')').join(', ')}</span></div>`;
+}
+function renderValor(){
+  const wrap = $('ops');
+  if(!S.ops.length){ wrap.innerHTML='<div class="status bad">NENHUMA ENTRADA ENCONTRADA — nenhum mercado teve amostra mínima (6 jogos). Cadastre mais jogos na aba Dados.</div>'; $('heroWrap').innerHTML=''; $('hiddenCount').textContent='0'; return; }
+
+  const visibleOps = showAllSignals ? S.ops : S.ops.filter(o=>o.est.conf>=QUALITY_FLOOR_CONF);
+  const hiddenCount = S.ops.length - visibleOps.length;
+  $('hiddenCount').textContent = hiddenCount;
+
+  if(!visibleOps.length){
+    wrap.innerHTML = '<div class="status bad">NENHUMA OPORTUNIDADE COM VALOR ENCONTRADA — todos os '+S.ops.length+' mercados analisados tiveram confiança abaixo do mínimo. Marque "mostrar sinais fracos" acima para ver mesmo assim.</div>';
+    $('heroWrap').innerHTML='';
+    return;
+  }
+
+  wrap.innerHTML = visibleOps.map((o,iVisible)=>{
+    const i = S.ops.indexOf(o);
+    const e=o.est;
+    return `<div class="rank" data-idx="${i}">
+      <div class="row"><b>${o.txt}</b><span class="tag y" id="pretag${i}">🔎 sinal — confiança ${e.confidenceLabel}</span></div>
+      <div class="grid4" style="margin-top:9px">
+        <div class="kpi"><small>Probabilidade estimada</small><div class="big">${fmtPct(e.prob)}</div></div>
+        <div class="kpi"><small>Odd justa estimada</small><div class="fair">${fmtNum(e.fairOdd)}</div></div>
+        <div class="kpi"><small>Confiança do modelo</small><div class="big" style="font-size:16px;">${e.confidenceLabel}<div class="mini">incerteza: ${e.uncertaintyLabel}</div></div></div>
+        <div class="kpi"><small>Amostra</small><div class="big">${e.n} <span style="font-size:11px;color:#8290a4;">(${e.tier})</span></div></div>
+      </div>
+      <details><summary>Por que o modelo gostou / não gostou?</summary>
+        <ul class="plain why">${whyPoints(e,o.teamName,o.oppName).map(p=>'<li>✓ '+p+'</li>').join('')}</ul>
+        <div style="margin-top:8px;font-size:11px;color:#f3cf62;font-weight:700;">⚠️ O que pode dar errado</div>
+        <ul class="plain risk">${riskPoints(e).map(p=>'<li>• '+p+'</li>').join('')}</ul>
+      </details>
+      <details><summary>Detalhes do modelo</summary>${breakdownHTML(o)}</details>
+      <div class="grid4" style="margin-top:8px">
+        <input type="number" min="1.01" step=".01" data-odd="${i}" placeholder="odd da casa">
+        <div class="kpi"><small>Edge</small><div id="e${i}" class="big">—</div></div>
+        <div class="kpi"><small>EV</small><div id="v${i}" class="big">—</div></div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button class="btn" data-add="${i}">+ múltipla</button>
+          <button class="btn" data-save="${i}" disabled>Salvar</button>
+        </div>
+      </div>
+      <div id="decision${i}"></div>
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('[data-odd]').forEach(x=>{
+    x.oninput = ()=>{
+      const idx=x.dataset.odd, o=S.ops[idx], odd=+x.value;
+      const saveBtn = document.querySelector(`[data-save="${idx}"]`);
+      if(odd>1){
+        const dec = postOddDecision(o.est, odd);
+        $('e'+idx).textContent=(dec.edgePP>=0?'+':'')+dec.edgePP.toFixed(1)+' p.p.';
+        $('v'+idx).textContent=(dec.evPct>=0?'+':'')+dec.evPct.toFixed(1)+'%';
+        const meta=BUCKET_META[dec.bucket];
+        $('pretag'+idx).className='tag '+meta.color; $('pretag'+idx).textContent=meta.emoji+' '+meta.label;
+        $('decision'+idx).innerHTML=`<div class="status ${dec.bucket==='VALOR_POTENCIAL'||dec.bucket==='VALOR_PEQUENO'?'ok':dec.bucket==='SEM_VALOR'?'bad':'warn'}" style="margin-top:8px;">${meta.emoji} <b>${meta.label}</b> — decisão considerando a odd informada.</div>`;
+        o.lastOdd=odd; o.lastDecision=dec; saveBtn.disabled=false;
+        updateHero();
+      } else {
+        $('e'+idx).textContent='—'; $('v'+idx).textContent='—'; $('decision'+idx).innerHTML='';
+        const meta=BUCKET_META['INSUFICIENTE'];
+        $('pretag'+idx).className='tag y'; $('pretag'+idx).textContent='🔎 sinal — confiança '+o.est.confidenceLabel;
+        saveBtn.disabled=true; o.lastOdd=null; o.lastDecision=null;
+        updateHero();
+      }
+    };
+  });
+  document.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{
+    const i=+x.dataset.add, o=S.ops[i];
+    const odd = +document.querySelector(`[data-odd="${i}"]`).value || null;
+    S.multi.push({ txt:o.txt, team:o.team, k:o.k, prob:o.est.prob, fairOdd:o.est.fairOdd, odd, jogoId:S.currentJogoId });
+    renderMulti();
+  });
+  document.querySelectorAll('[data-save]').forEach(x=>x.onclick=()=>{
+    const i=+x.dataset.save, o=S.ops[i];
+    if(!o.lastOdd) return;
+    saveAnalysis(o); x.textContent='Salvo ✓'; x.disabled=true;
+  });
+  updateHero();
+}
+function updateHero(){
+  const withDecision = S.ops.filter(o=>o.lastDecision);
+  const wrap = $('heroWrap');
+  if(!withDecision.length){
+    wrap.innerHTML = '<div class="status">Preencha a odd da casa em ao menos uma linha do ranking abaixo para o sistema calcular Edge, EV e apontar a melhor oportunidade aqui.</div>';
+    return;
+  }
+  const qualifying = withDecision.filter(o=>o.lastDecision.bucket==='VALOR_POTENCIAL'||o.lastDecision.bucket==='VALOR_PEQUENO');
+  if(!qualifying.length){
+    wrap.innerHTML = '<div class="status bad">🔴 NENHUMA ENTRADA ENCONTRADA — nenhuma das odds informadas supera os filtros de valor. Isso é uma resposta válida do sistema, não um erro.</div>';
+    return;
+  }
+  qualifying.sort((a,b)=> b.lastDecision.evPct - a.lastDecision.evPct);
+  const best = qualifying[0];
+  const meta = BUCKET_META[best.lastDecision.bucket];
+  wrap.innerHTML = `<div class="hero">
+    <div class="mini">🏆 MELHOR OPORTUNIDADE</div>
+    <div class="row" style="margin-top:6px;"><h2 style="margin:0;">${best.txt}</h2><span class="tag ${meta.color}" style="font-size:13px;">${meta.emoji} ${meta.label}</span></div>
+    <div class="grid4" style="margin-top:12px;">
+      <div class="kpi"><small>Probabilidade</small><div class="big">${fmtPct(best.est.prob)}</div></div>
+      <div class="kpi"><small>Odd justa</small><div class="fair">${fmtNum(best.est.fairOdd)}</div></div>
+      <div class="kpi"><small>Odd mercado</small><div class="big">${fmtNum(best.lastOdd)}</div></div>
+      <div class="kpi"><small>EV</small><div class="big">${best.lastDecision.evPct>=0?'+':''}${best.lastDecision.evPct.toFixed(1)}%</div></div>
+    </div>
+    <div class="grid2" style="margin-top:12px;">
+      <div><div class="mini" style="color:#8fe0b0;font-weight:700;">POR QUÊ?</div><ul class="plain why">${whyPoints(best.est,best.teamName,best.oppName).map(p=>'<li>✓ '+p+'</li>').join('')}</ul></div>
+      <div><div class="mini" style="color:#f3cf62;font-weight:700;">RISCOS</div><ul class="plain risk">${riskPoints(best.est).map(p=>'<li>• '+p+'</li>').join('')}</ul></div>
+    </div>
+  </div>`;
+}
+
+/* ---------- múltiplas ---------- */
+function renderMulti(){
+  const m=S.multi;
+  const cwrap=$('corrWarn');
+  if(!m.length){ cwrap.innerHTML=''; $('mout').innerHTML='<div class="status">Nenhuma seleção adicionada.</div>'; return; }
+
+  // fix #2: correlação estrutural só existe dentro da mesma partida — compara apenas pares com o mesmo jogoId
+  const flags = [];
+  for(let i=0;i<m.length;i++) for(let j=i+1;j<m.length;j++){
+    if(!m[i].jogoId || m[i].jogoId!==m[j].jogoId) continue; // partidas diferentes: produto simples continua valendo, sem aviso
+    const c = pairCorrelation(m[i], m[j]);
+    if(c) flags.push({ a:m[i].txt, b:m[j].txt, ...c });
+  }
+  const hasBlocking = flags.some(f=>f.level==='ALTA'||f.level==='MODERADA');
+  const hasLeve = flags.some(f=>f.level==='LEVE');
+  cwrap.innerHTML = flags.length ? flags.map(f=>`<div class="corr-warn">⚠️ CORRELAÇÃO POTENCIAL (${f.level}): "${f.a}" e "${f.b}" — ${f.reason}.</div>`).join('') : '';
+
+  const selRows = m.map((o,i)=>`<div class="rank"><div class="row"><b>${o.txt}</b>${o.__moderateFlag?' <span class="tag y">correlação moderada</span>':''}<button class="btn" onclick="S.multi.splice(${i},1);renderMulti()">remover</button></div><div class="note">p ${fmtPct(o.prob)} · justa ${o.fairOdd.toFixed(2)}${o.odd?' · casa '+o.odd.toFixed(2):''}</div></div>`).join('');
+
+  if(hasBlocking){
+    // fix #2: seleções da mesma partida com correlação ALTA/MODERADA não podem ser tratadas como
+    // independentes — não calculamos probabilidade/odd justa/EV combinados, só mostramos o aviso.
+    $('mout').innerHTML = `<div class="grid3">
+        <div class="kpi"><small>Seleções</small><div class="big">${m.length}</div></div>
+        <div class="kpi"><small>Odd justa combinada</small><div class="fair">—</div></div>
+        <div class="kpi"><small>EV combinado</small><div class="big">—</div></div>
+      </div>
+      <div class="status bad" style="margin-top:10px;">⚠️ Correlação detectada entre seleções desta partida — probabilidade conjunta não calculada. EV indisponível. As probabilidades e odds justas individuais abaixo continuam válidas.</div>`
+      + selRows;
+    return;
+  }
+
+  const p=m.reduce((s,o)=>s*o.prob,1); const fo=1/p;
+  const mo=m.every(o=>o.odd)?m.reduce((s,o)=>s*o.odd,1):null;
+  $('mout').innerHTML = `<div class="grid3">
+      <div class="kpi"><small>Seleções</small><div class="big">${m.length}</div></div>
+      <div class="kpi"><small>Odd justa aprox.</small><div class="fair">${fo.toFixed(2)}</div></div>
+      <div class="kpi"><small>Odd da casa (produto)</small><div class="fair">${mo?mo.toFixed(2):'—'}</div></div>
+    </div>`
+    + (hasLeve ? '<div class="status warn" style="margin-top:10px;">⚠️ Correlação leve detectada entre seleções desta partida — a probabilidade combinada abaixo pode estar levemente otimista.</div>' : '')
+    + selRows
+    + (mo?`<div class="status ${p*mo-1>0?'ok':'bad'}">EV aproximado da múltipla: ${((p*mo-1)*100).toFixed(1)}%</div>`:'');
+}
+function genMultiple(tier){
+  const built = buildMultiples(S.ops);
+  const list = built[tier];
+  if(!list || !list.length){ alert('Nenhuma seleção com odd preenchida e valor suficiente ainda. Vá na aba Valor, preencha odds e tente de novo.'); return; }
+  S.multi = list.map(o=>({ txt:o.txt, team:o.team, k:o.k, prob:o.est.prob, fairOdd:o.est.fairOdd, odd:o.lastOdd, jogoId:S.currentJogoId, __moderateFlag:o.__moderateFlag||false }));
+  renderMulti();
+}
+$('genConservadora').onclick=()=>genMultiple('conservadora');
+$('genEquilibrada').onclick=()=>genMultiple('equilibrada');
+$('genAgressiva').onclick=()=>genMultiple('agressiva');
+
+/* ---------- histórico ---------- */
+function loadHist(){ return JSON.parse(localStorage.getItem('precificadorHistoryV3')||'[]'); }
+function saveHist(arr){ localStorage.setItem('precificadorHistoryV3', JSON.stringify(arr)); }
+function saveAnalysis(o){
+  const hist=loadHist();
+  hist.unshift({ id:'a'+Date.now(), txt:o.txt, k:o.k, team:o.team, prob:o.est.prob, fairOdd:o.est.fairOdd, n:o.est.n, tier:o.est.tier,
+    odd:o.lastOdd, edgePP:o.lastDecision.edgePP, evPct:o.lastDecision.evPct, bucket:o.lastDecision.bucket,
+    campeonato:S.jogo.campeonato||'', resultado:null, closingOdd:null, timestamp:Date.now() });
+  saveHist(hist); renderHistory();
+}
+function markResult(id,r){ const h=loadHist(); const rec=h.find(x=>x.id===id); if(rec) rec.resultado=(rec.resultado===r)?null:r; saveHist(h); renderHistory(); }
+function setClosing(id,v){ const h=loadHist(); const rec=h.find(x=>x.id===id); if(rec) rec.closingOdd=v?parseFloat(v):null; saveHist(h); renderHistory(); }
+function decisionPill(b){ const m=BUCKET_META[b]||{color:'y',emoji:'',label:b}; return `<span class="tag ${m.color}">${m.emoji} ${m.label}</span>`; }
+function renderHistory(){
+  const hist=loadHist();
+  if(!hist.length){
+    $('histTable').innerHTML='<div class="status">Nenhuma análise salva ainda.</div>';
+    $('histSummary').innerHTML=''; $('calibTable').innerHTML=''; $('byCatTable').innerHTML='';
+    return;
+  }
+  $('histTable').innerHTML='<table><thead><tr><th>Sinal</th><th>Camp.</th><th>N</th><th>Prob.</th><th>Odd</th><th>EV</th><th>Decisão</th><th>Fechamento</th><th>Resultado</th></tr></thead><tbody>'
+    + hist.map(r=>`<tr><td>${r.txt}</td><td>${r.campeonato}</td><td>${r.n} (${r.tier})</td><td>${fmtPct(r.prob)}</td><td>${fmtNum(r.odd)}</td><td>${r.evPct>=0?'+':''}${r.evPct.toFixed(1)}%</td><td>${decisionPill(r.bucket)}</td>
+      <td><input type="number" step="0.01" style="width:70px" value="${r.closingOdd||''}" onchange="setClosing('${r.id}',this.value)"></td>
+      <td><button class="btn" style="padding:5px 8px;" onclick="markResult('${r.id}','green')">G</button> <button class="btn" style="padding:5px 8px;" onclick="markResult('${r.id}','red')">R</button> <button class="btn" style="padding:5px 8px;" onclick="markResult('${r.id}','void')">V</button> ${r.resultado?`<span class="tag ${r.resultado==='green'?'g':r.resultado==='red'?'r':'y'}">${r.resultado.toUpperCase()}</span>`:''}</td></tr>`).join('')
+    + '</tbody></table>';
+  const resolved = hist.filter(r=>r.resultado==='green'||r.resultado==='red');
+  const brier = brierScore(resolved.map(r=>({prob:r.prob,outcome:r.resultado==='green'?1:0})));
+  const roi = roiPct(resolved.map(r=>({odd:r.odd,outcome:r.resultado==='green'?1:0})))/100;
+  const hitRate = resolved.length ? resolved.filter(r=>r.resultado==='green').length/resolved.length : NaN;
+  $('histSummary').innerHTML=[['Resolvidas',resolved.length],['Taxa de acerto',fmtPct(hitRate,1)],['ROI',isFinite(roi)?(roi>=0?'+':'')+(roi*100).toFixed(2)+'%':'—'],['Brier Score',isFinite(brier)?brier.toFixed(3):'—']]
+    .map(x=>`<div class="kpi"><small>${x[0]}</small><div class="big">${x[1]}</div></div>`).join('');
+  const buckets=[]; for(let i=0;i<10;i++) buckets.push([i/10,(i+1)/10,(i*10)+'-'+(i*10+9)+'%']);
+  const calibRows = buckets.map(([lo,hi,label])=>{
+    const inB = resolved.filter(r=>r.prob>=lo && r.prob<hi);
+    if(!inB.length) return {label,n:0};
+    const predicted=mean(inB.map(r=>r.prob)); const actual=inB.filter(r=>r.resultado==='green').length/inB.length;
+    return {label,n:inB.length,predicted,actual,diff:(actual-predicted)*100};
+  });
+  $('calibTable').innerHTML='<table><thead><tr><th>Faixa</th><th>N</th><th>Previsto</th><th>Real</th><th>Diferença</th></tr></thead><tbody>'
+    + calibRows.map(r=>r.n?`<tr><td>${r.label}</td><td>${r.n}${r.n<20?' <span class="tag y" style="font-size:9px;">amostra insuficiente</span>':''}</td><td>${fmtPct(r.predicted,1)}</td><td>${fmtPct(r.actual,1)}</td><td>${r.diff>=0?'+':''}${r.diff.toFixed(1)} p.p.</td></tr>`:`<tr><td>${r.label}</td><td colspan="4" style="color:#8290a4;">sem dados</td></tr>`).join('')
+    + '</tbody></table>';
+  const catGroups={}; resolved.forEach(r=>{ (catGroups[r.k]=catGroups[r.k]||[]).push(r); });
+  const catRows = Object.keys(catGroups).map(k=>{
+    const items=catGroups[k]; const hr=items.filter(r=>r.resultado==='green').length/items.length;
+    const roiC = roiPct(items.map(r=>({odd:r.odd,outcome:r.resultado==='green'?1:0})));
+    const label=(CATS.find(c=>c.k===k)||{nm:k}).nm;
+    return `<tr><td>${label}</td><td>${items.length}</td><td>${fmtPct(hr,1)}</td><td>${roiC>=0?'+':''}${roiC.toFixed(1)}%</td></tr>`;
+  });
+  $('byCatTable').innerHTML = catRows.length ? '<table><thead><tr><th>Categoria</th><th>N</th><th>Acerto</th><th>ROI</th></tr></thead><tbody>'+catRows.join('')+'</tbody></table>' : '<div class="status">Sem apostas resolvidas ainda.</div>';
+}
+
+/* ---------- confronto: produção × concessão lado a lado (roadmap #13) ---------- */
+function renderConfronto(){
+  const pairedCats = CATS.filter(c=>c.contra);
+  const rows = pairedCats.map(cat=>{
+    const aProd = weightedLambda(S.A.cuts[cat.k].favor).lambda;
+    const bConc = weightedLambda(S.B.cuts[cat.k].contra).lambda;
+    const bProd = weightedLambda(S.B.cuts[cat.k].favor).lambda;
+    const aConc = weightedLambda(S.A.cuts[cat.k].contra).lambda;
+    const vals = [aProd,bConc,bProd,aConc].filter(v=>isFinite(v));
+    const expectativa = vals.length ? mean(vals) : NaN;
+    return `<tr><td>${cat.nm}</td><td>${fmtNum(aProd)}</td><td>${fmtNum(bConc)}</td><td>${fmtNum(bProd)}</td><td>${fmtNum(aConc)}</td><td><b>${fmtNum(expectativa)}</b></td></tr>`;
+  }).join('');
+  $('confrontoTable').innerHTML = `<table><thead><tr><th>Indicador</th><th>${S.A.name} produz</th><th>${S.B.name} concede</th><th>${S.B.name} produz</th><th>${S.A.name} concede</th><th>Expectativa</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+/* ---------- mercado específico com linha manual (roadmap #14-15) ---------- */
+function populateCustomSelects(){
+  $('customTeam').innerHTML = `<option value="A">${S.A.name}</option><option value="B">${S.B.name}</option><option value="Total">Total (ambos)</option>`;
+  const marketOpts = CATS.map(c=>`<option value="${c.k}">${c.nm}</option>`).join('');
+  $('customMarket').innerHTML = marketOpts;
+}
+$('customCalcBtn').onclick = ()=>{
+  const team = $('customTeam').value;
+  const k = $('customMarket').value;
+  const line = parseFloat($('customLine').value);
+  const odd = parseFloat($('customOdd').value);
+  const cat = CATS.find(c=>c.k===k);
+  if(isNaN(line)){ alert('Digite uma linha válida.'); return; }
+  let est, txt;
+  if(team==='Total'){
+    if(!TOTAL_MARKETS.some(tm=>tm.k===k)){ alert('Mercado "Total" só está disponível para Gols e Escanteios no momento.'); return; }
+    est = computeTotalMarketEstimate(k, line);
+    if(!est.available){ $('customResult').innerHTML = '<div class="status bad">DADOS INSUFICIENTES'+(est.n!=null?' — amostra mínima abaixo de 6 jogos':' para este mercado')+'.</div>'; return; }
+    txt = cat.nm+' — Total +'+line;
+  } else {
+    const opp = team==='A'?'B':'A';
+    const teamCuts = S[team].cuts[k].favor;
+    const oppCuts = cat.contra ? S[opp].cuts[k].contra : null;
+    est = estimateLine(teamCuts, oppCuts, line);
+    txt = S[team].name+' — '+cat.nm+' +'+line;
+    if(!est.available || est.n<6){ $('customResult').innerHTML = '<div class="status bad">DADOS INSUFICIENTES para esse time/mercado/linha (amostra mínima 6 jogos).</div>'; return; }
+  }
+  let html = `<div class="rank"><div class="row"><b>${txt}</b></div>
+    <div class="grid4" style="margin-top:9px">
+      <div class="kpi"><small>Probabilidade</small><div class="big">${fmtPct(est.prob)}</div></div>
+      <div class="kpi"><small>Odd justa</small><div class="fair">${fmtNum(est.fairOdd)}</div></div>
+      <div class="kpi"><small>Confiança</small><div class="big" style="font-size:16px;">${est.confidenceLabel}</div></div>
+      <div class="kpi"><small>Amostra</small><div class="big">${est.n} (${est.tier})</div></div>
+    </div>`;
+  if(odd>1){
+    const dec = postOddDecision(est, odd);
+    const meta = BUCKET_META[dec.bucket];
+    html += `<div class="status ${dec.bucket==='VALOR_POTENCIAL'||dec.bucket==='VALOR_PEQUENO'?'ok':dec.bucket==='SEM_VALOR'?'bad':'warn'}" style="margin-top:8px;">${meta.emoji} <b>${meta.label}</b> — Edge ${dec.edgePP>=0?'+':''}${dec.edgePP.toFixed(1)} p.p. · EV ${dec.evPct>=0?'+':''}${dec.evPct.toFixed(1)}%</div>`;
+  }
+  html += `<details style="margin-top:8px;"><summary>Detalhes</summary>${breakdownHTML({ est, teamName:S[team]?S[team].name:S.A.name+' + '+S.B.name, oppName:'' })}</details></div>`;
+  $('customResult').innerHTML = html;
+};
+
+/* ---------- ranking quality filter (roadmap #21: não encher a tela de sinal fraco) ---------- */
+const QUALITY_FLOOR_CONF = 0.45;
+let showAllSignals = false;
+$('showAllToggle').addEventListener('change', e=>{ showAllSignals = e.target.checked; renderValor(); });
+
+/* ---------- tabs, init, go ---------- */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  document.querySelectorAll('section').forEach(s=>s.classList.add('hidden'));
+  $(b.dataset.tab).classList.remove('hidden');
+  if(b.dataset.tab==='historico') renderHistory();
+});
+
+$('go').onclick=()=>{
+  S.A.name = $('teamAName').value.trim()||'Time A';
+  S.B.name = $('teamBName').value.trim()||'Time B';
+  S.jogo = { campeonato:$('campeonato').value.trim(), data:$('dataJogo').value, local:$('localJogo').value.trim(), mandanteA:$('mandanteSelect').value };
+
+  const gamesA = readTableGames('A');
+  const gamesB = readTableGames('B');
+
+  if(!gamesA.filter(g=>g.temporada!=='anterior').length || !gamesB.filter(g=>g.temporada!=='anterior').length){
+    alert('Preencha pelo menos algumas linhas da temporada atual para os dois times antes de analisar.');
+    return;
+  }
+
+  $('sheetTitleA').textContent = S.A.name+' — Histórico de Jogos';
+  $('sheetTitleB').textContent = S.B.name+' — Histórico de Jogos';
+
+  const roleA = S.jogo.mandanteA;
+  const roleB = roleA==='casa' ? 'fora' : 'casa';
+  S.A.cuts = buildTeamCuts(gamesA, roleA);
+  S.B.cuts = buildTeamCuts(gamesB, roleB);
+
+  S.ops = buildOps();
+  S.ops.forEach(o=>{ o.lastOdd=null; o.lastDecision=null; });
+  S.multi = []; // fix #1: nunca deixar seleções de uma análise anterior vazarem para o jogo novo
+  S.currentJogoId = Date.now()+'_'+S.A.name+'_'+S.B.name;
+
+  renderDashboard();
+  renderConfronto();
+  renderDescStats();
+  populateCustomSelects();
+  renderValor();
+  renderMulti();
+
+  document.querySelector('[data-tab="analise"]').click();
+};
+
+renderHistory();
+
+</script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+  });
+}
+</script>
+</body></html>
